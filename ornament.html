@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Генератор схеми вишиванки</title>
+  <style>
+    body { margin: 0; background: #f9f9f9; font-family: 'Segoe UI'; text-align: center; }
+    canvas { margin: 20px; background: white; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+    .controls { margin: 10px; }
+    button { padding: 10px 20px; margin: 5px; font-size: 16px; }
+    #info { margin: 10px; color: #C8102E; }
+  </style>
+</head>
+<body>
+  <h1>Генератор схеми вишиванки</h1>
+  <canvas id="canvas" width="600" height="600"></canvas>
+  <div class="controls">
+    <button onclick="generate()">Нова схема</button>
+    <button onclick="download()">Завантажити PNG</button>
+  </div>
+  <div id="info">Натисніть «Нова схема»</div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const CELL = 20;
+    const COLS = canvas.width / CELL;
+    const ROWS = canvas.height / CELL;
+
+    const PATTERNS = [
+      () => drawRhombus(), 
+      () => drawCross(), 
+      () => drawStar(), 
+      () => drawWave()
+    ];
+
+    function drawRhombus() {
+      ctx.beginPath();
+      ctx.moveTo(CELL/2, 0);
+      ctx.lineTo(CELL, CELL/2);
+      ctx.lineTo(CELL/2, CELL);
+      ctx.lineTo(0, CELL/2);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawCross() {
+      ctx.fillRect(0, CELL/3, CELL, CELL/3);
+      ctx.fillRect(CELL/3, 0, CELL/3, CELL);
+    }
+
+    function drawStar() {
+      const centerX = CELL/2, centerY = CELL/2, r = CELL/3;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const angle = i * Math.PI / 5;
+        const x = centerX + r * Math.cos(angle) * (i % 2 === 0 ? 1 : 0.5);
+        const y = centerY + r * Math.sin(angle) * (i % 2 === 0 ? 1 : 0.5);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawWave() {
+      ctx.beginPath();
+      ctx.moveTo(0, CELL/2);
+      for (let x = 0; x <= CELL; x += 5) {
+        const y = CELL/2 + 8 * Math.sin(x / 5);
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    function generate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const colors = ["#C8102E", "#000000", "#FFD700"];
+      
+      for (let row = 0; row < ROWS; row++) {
+        for (let col = 0; col < COLS; col++) {
+          if (Math.random() > 0.7) {
+            ctx.save();
+            ctx.translate(col * CELL, row * CELL);
+            ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+            ctx.strokeStyle = ctx.fillStyle;
+            PATTERNS[Math.floor(Math.random() * PATTERNS.length)]();
+            ctx.restore();
+          }
+        }
+      }
+      document.getElementById('info').textContent = 'Схема згенерована! Натисніть «Завантажити PNG»';
+    }
+
+    function download() {
+      const link = document.createElement('a');
+      link.download = 'vyshyvanka_scheme.png';
+      link.href = canvas.toDataURL();
+      link.click();
+    }
+
+    generate();
+  </script>
+</body>
+</html>
